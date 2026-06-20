@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevMatch – Find Your Next Side Project</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>DevMatch</h1>
+            <p class="subtitle">Find your next open-source side project based on your skills and time</p>
+        </header>
+        <form method="POST" id="main-form">
+            <fieldset>
+                <legend>Your Skills & Interests</legend>
+                <div class="tag-group">
+                    <label><input type="checkbox" name="skills" value="python" {% if 'python' in skills %}checked{% endif %}> Python</label>
+                    <label><input type="checkbox" name="skills" value="javascript" {% if 'javascript' in skills %}checked{% endif %}> JavaScript</label>
+                    <label><input type="checkbox" name="skills" value="go" {% if 'go' in skills %}checked{% endif %}> Go</label>
+                    <label><input type="checkbox" name="skills" value="web" {% if 'web' in skills %}checked{% endif %}> Web Dev</label>
+                    <label><input type="checkbox" name="skills" value="api" {% if 'api' in skills %}checked{% endif %}> API</label>
+                    <label><input type="checkbox" name="skills" value="cli" {% if 'cli' in skills %}checked{% endif %}> CLI</label>
+                    <label><input type="checkbox" name="skills" value="nlp" {% if 'nlp' in skills %}checked{% endif %}> NLP</label>
+                    <label><input type="checkbox" name="skills" value="machine-learning" {% if 'machine-learning' in skills %}checked{% endif %}> Machine Learning</label>
+                    <label><input type="checkbox" name="skills" value="creativity" {% if 'creativity' in skills %}checked{% endif %}> Creativity</label>
+                    <label><input type="checkbox" name="skills" value="automation" {% if 'automation' in skills %}checked{% endif %}> Automation</label>
+                    <label><input type="checkbox" name="skills" value="data" {% if 'data' in skills %}checked{% endif %}> Data</label>
+                </div>
+            </fieldset>
+            <fieldset>
+                <legend>Available Time</legend>
+                <select name="time">
+                    <option value="few hours" {% if time == 'few hours' %}selected{% endif %}>A few hours</option>
+                    <option value="weekend" {% if time == 'weekend' %}selected{% endif %}>A weekend</option>
+                    <option value="month" {% if time == 'month' %}selected{% endif %}>A month</option>
+                </select>
+            </fieldset>
+            <button type="submit" class="btn-recommend">Recommend</button>
+        </form>
+
+        {% if results %}
+        <section class="results">
+            <h2>Recommended Side Projects</h2>
+            <div class="card-grid">
+                {% for r in results %}
+                <div class="card" data-item-id="{{ r.item.id }}">
+                    <div class="card-header">
+                        <h3>{{ r.item.title }}</h3>
+                        <span class="score">{{ r.score }}</span>
+                    </div>
+                    <p>{{ r.item.description }}</p>
+                    <p class="explanation">{{ r.explanation }}</p>
+                    <div class="tags">
+                        {% for tag in r.item.tags %}
+                        <span class="tag">{{ tag }}</span>
+                        {% endfor %}
+                    </div>
+                    <div class="feedback">
+                        <button class="btn-thumb" data-rating="1" title="Like this">👍</button>
+                        <button class="btn-thumb" data-rating="-1" title="Dislike this">👎</button>
+                        <span class="feedback-msg"></span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+    </div>
+
+    <script>
+        document.querySelectorAll('.btn-thumb').forEach(btn => {
+            btn.addEventListener('click', async function(e) {
+                const card = this.closest('.card');
+                const itemId = card.dataset.itemId;
+                const rating = parseInt(this.dataset.rating);
+                // Toggle: if same rating already, set to 0
+                const currentMsg = card.querySelector('.feedback-msg');
+                let finalRating = rating;
+                if (this.classList.contains('active')) {
+                    finalRating = 0;
+                }
+                const res = await fetch('/feedback', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({item_id: parseInt(itemId), rating: finalRating})
+                });
+                if (res.ok) {
+                    // Remove active from all thumb buttons in this card
+                    card.querySelectorAll('.btn-thumb').forEach(b => b.classList.remove('active'));
+                    if (finalRating !== 0) {
+                        this.classList.add('active');
+                    }
+                    currentMsg.textContent = finalRating === 1 ? 'Thanks! Well recommend more like this.' : finalRating === -1 ? 'We will avoid similar projects.' : '';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+<!-- works -->
